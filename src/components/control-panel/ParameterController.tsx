@@ -66,6 +66,7 @@ export function ParameterController<T extends object>({
               </div>
               <input
                 type="range"
+                aria-label={typedConfig.label}
                 min={typedConfig.min}
                 max={typedConfig.max}
                 step={typedConfig.step}
@@ -100,7 +101,7 @@ export function ParameterController<T extends object>({
               分解
             </Button>
           )}
-          <Button variant="outline" onClick={onReset} title="重置">
+          <Button variant="outline" onClick={onReset} aria-label="重置" title="重置">
             <RotateCcw size={16} />
           </Button>
         </div>

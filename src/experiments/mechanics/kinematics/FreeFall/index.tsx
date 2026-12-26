@@ -1,58 +1,22 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BlockMath } from 'react-katex';
 
 import { ChartControls, ExperimentChart, ParameterController, PhysicsCanvas } from '@/components';
-import { useAnimationFrame } from '@/hooks/useAnimationFrame';
+import { useMotion } from '@/hooks/useMotion';
+import { landingTime } from '@/physics/playback';
 
 import { buildSpec, samplePoint } from './echart';
-import type { FreeFallModel } from './model';
 import { defaultModel, modelConfigs } from './model';
 import FreeFallRenderer from './renderer';
 
 export default function FreeFallPage() {
-  const [model, setModel] = useState<FreeFallModel>(defaultModel);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { model, setModel, isPlaying, chartData, handlePlayPause, handleReset } = useMotion(
+    defaultModel,
+    samplePoint,
+    { end: m => landingTime(m.y0, -m.v0, m.g) }
+  );
   const [chartXKey, setChartXKey] = useState<'t' | 'y' | 'v'>('t');
   const [chartYKey, setChartYKey] = useState<'t' | 'y' | 'v'>('y');
-  const [chartData, setChartData] = useState<Array<{ t: number; y: number; v: number }>>([]);
-
-  useAnimationFrame((deltaTime: number) => {
-    if (!isPlaying) return;
-    setModel(prev => {
-      const newT = prev.t + deltaTime;
-      const newModel = { ...prev, t: newT };
-      const p = samplePoint(newModel);
-      setChartData(prevData => {
-        const last = prevData[prevData.length - 1];
-        if (!last || last.t !== p.t) return [...prevData, p];
-        return prevData;
-      });
-
-      // if object has landed, stop playback
-      if (p.y === 0) {
-        setIsPlaying(false);
-      }
-
-      return newModel;
-    });
-  }, isPlaying);
-
-  const handlePlayPause = useCallback(() => {
-    setIsPlaying(prev => {
-      const next = !prev;
-      if (next) {
-        const p = samplePoint(model);
-        setChartData(prevData => [...prevData, p]);
-      }
-      return next;
-    });
-  }, [model]);
-
-  const handleReset = useCallback(() => {
-    setIsPlaying(false);
-    setModel(defaultModel);
-    setChartData([]);
-  }, []);
 
   return (
     <div className="flex h-full w-full">

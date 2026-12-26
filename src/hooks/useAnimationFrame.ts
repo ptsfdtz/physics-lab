@@ -1,30 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 export const useAnimationFrame = (callback: (deltaTime: number) => void, isRunning: boolean) => {
-  const requestRef = useRef<number | undefined>(undefined);
-  const previousTimeRef = useRef<number | undefined>(undefined);
+  const advance = useEffectEvent(callback);
 
   useEffect(() => {
-    if (!isRunning) {
-      previousTimeRef.current = undefined;
-      return;
-    }
+    if (!isRunning) return;
+    let previous: number | undefined;
+    let request: number;
 
     const animate = (time: number) => {
-      if (previousTimeRef.current !== undefined) {
-        const deltaTime = (time - previousTimeRef.current) / 1000; // Convert to seconds
-        callback(deltaTime);
-      }
-      previousTimeRef.current = time;
-      requestRef.current = requestAnimationFrame(animate);
+      if (previous !== undefined) advance((time - previous) / 1000);
+      previous = time;
+      request = requestAnimationFrame(animate);
     };
 
-    requestRef.current = requestAnimationFrame(animate);
-
+    // Time spent in another tab must not jump the simulation ahead.
+    const resetClock = () => {
+      previous = undefined;
+    };
+    document.addEventListener('visibilitychange', resetClock);
+    request = requestAnimationFrame(animate);
     return () => {
-      if (requestRef.current) {
-        cancelAnimationFrame(requestRef.current);
-      }
+      cancelAnimationFrame(request);
+      document.removeEventListener('visibilitychange', resetClock);
     };
-  }, [isRunning, callback]);
+  }, [isRunning]);
 };

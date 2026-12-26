@@ -49,6 +49,7 @@ export default function ForceTypesPage() {
                 </div>
                 <input
                   type="range"
+                  aria-label={config.label}
                   min={config.min}
                   max={config.max}
                   step={config.step}
@@ -94,7 +95,7 @@ export default function ForceTypesPage() {
             >
               分解
             </Button>
-            <Button onClick={handleReset} variant="outline" className="flex-1">
+            <Button onClick={handleReset} aria-label="重置" variant="outline" className="flex-1">
               <RotateCcw className="h-4 w-4" />
             </Button>
           </div>

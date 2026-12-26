@@ -13,7 +13,6 @@ interface RendererProps {
 }
 
 export const FreeFallRenderer: React.FC<RendererProps> = ({ model, onModelChange }) => {
-  const SCALE = 10; // 10 pixels = 1 m
   const TOP_PADDING = 30; // avoid top edge
   const BOTTOM_PADDING = 60; // distance from bottom edge to ground line
   const groupRef = useRef<Konva.Group | null>(null);
@@ -21,6 +20,7 @@ export const FreeFallRenderer: React.FC<RendererProps> = ({ model, onModelChange
   const [stageHeight, setStageHeight] = useState<number>(480);
 
   const currentDisplacement = displacementTime(model.v0, model.g, model.t);
+  const SCALE = Math.min(10, (stageHeight - TOP_PADDING - BOTTOM_PADDING) / 100);
   // physical height above ground (m) - now height decreases when falling
   // displacementTime returns downward displacement (positive when moving down)
   const currentHeight = Math.max(0, model.y0 - currentDisplacement);

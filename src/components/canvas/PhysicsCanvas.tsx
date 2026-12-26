@@ -16,109 +16,92 @@ export const PhysicsCanvas: React.FC<PhysicsCanvasProps> = ({ children, overlay 
   const { showGrid } = useUserSettings();
   const [showOverlay, setShowOverlay] = useState(false);
   const [overlayPos, setOverlayPos] = useState<{ x: number; y: number } | null>(null);
-  const dragState = useRef<{
-    dragging: boolean;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-  } | null>(null);
+  const dragOffset = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const updateSize = () => {
-      if (containerRef.current) {
-        setDimensions({
-          width: containerRef.current.offsetWidth,
-          height: containerRef.current.offsetHeight,
-        });
-      }
-    };
-
-    window.addEventListener('resize', updateSize);
-    updateSize();
-
-    return () => window.removeEventListener('resize', updateSize);
+    const el = containerRef.current!;
+    const observer = new ResizeObserver(() => {
+      setDimensions({ width: el.clientWidth, height: el.clientHeight });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      const s = dragState.current;
-      const el = containerRef.current;
-      if (!s || !s.dragging || !el) return;
-      const dx = e.clientX - s.startX;
-      const dy = e.clientY - s.startY;
-      let nx = s.origX + dx;
-      let ny = s.origY + dy;
-      nx = Math.max(8, Math.min(el.offsetWidth - 320 - 8, nx));
-      ny = Math.max(8, Math.min(el.offsetHeight - 240 - 8, ny));
-      setOverlayPos({ x: nx, y: ny });
-    };
-
-    const onUp = () => {
-      if (dragState.current) dragState.current.dragging = false;
-    };
-
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-  }, []);
+  // Existing experiments use stage coordinates up to x=760 and y=640.
+  // CSS scaling keeps Konva's drag and hit coordinates in the same coordinate system.
+  const { width, height } = dimensions;
+  const scale = Math.min(1, width / 800, height / 690);
+  const stageWidth = scale ? Math.ceil(width / scale) : 0;
+  const stageHeight = scale ? Math.ceil(height / scale) : 0;
+  const graphWidth = Math.max(0, Math.min(384, width - 16));
+  const graphHeight = Math.max(0, Math.min(360, height - 74));
+  const left = Math.max(
+    8,
+    Math.min(width - graphWidth - 8, overlayPos?.x ?? width - graphWidth - 16)
+  );
+  const top = Math.max(
+    8,
+    Math.min(height - graphHeight - 64, overlayPos?.y ?? height - graphHeight - 64)
+  );
 
   return (
     <div
       ref={containerRef}
-      className="flex-1 w-full h-full bg-white relative overflow-hidden rounded-lg shadow-inner border border-gray-200 m-2"
+      className="physics-stage flex-1 min-w-0 bg-white relative overflow-hidden rounded-lg shadow-inner border border-gray-200 m-2"
     >
-      {dimensions.width > 0 && (
-        <Stage width={dimensions.width} height={dimensions.height}>
-          {showGrid && <GridBackground width={dimensions.width} height={dimensions.height} />}
-          {children}
-        </Stage>
+      {scale > 0 && (
+        <div style={{ transform: 'scale(' + scale + ')', transformOrigin: 'top left' }}>
+          <Stage key={stageWidth + 'x' + stageHeight} width={stageWidth} height={stageHeight}>
+            {showGrid && <GridBackground width={stageWidth} height={stageHeight} />}
+            {children}
+          </Stage>
+        </div>
       )}
       <div className="absolute top-2 right-2 px-2 py-1 bg-white/80 backdrop-blur rounded text-xs text-gray-500 pointer-events-none">
-        画布: {dimensions.width}x{dimensions.height}
+        画布: {stageWidth}×{stageHeight}
       </div>
-
-      {/* 右下角切换按钮 */}
-      <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
-        {overlay ? (
+      {overlay && (
+        <>
           <Button
             onClick={() => setShowOverlay(s => !s)}
-            className="px-3 py-1 flex items-center justify-center gap-2"
+            aria-expanded={showOverlay}
+            className="absolute bottom-3 right-3 px-3 py-1"
           >
             {showOverlay ? '关闭图表' : '显示图表'}
           </Button>
-        ) : null}
-      </div>
-
-      {/* 覆盖层（例如图表） */}
-      {overlay && showOverlay ? (
-        <div
-          className="drag-handle cursor-move p-2 bg-white/80 border-b text-sm text-gray-600"
-          onMouseDown={e => {
-            const el = containerRef.current;
-            dragState.current = {
-              dragging: true,
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: overlayPos ? overlayPos.x : el ? el.offsetWidth - 16 - 384 : 0,
-              origY: overlayPos ? overlayPos.y : el ? el.offsetHeight - 64 - 360 : 0,
-            };
-            e.preventDefault();
-          }}
-        >
-          <div
-            className={`absolute w-96 h-90 bg-white/95 rounded-xl shadow-lg overflow-hidden border border-gray-200`}
-            style={
-              overlayPos ? { left: overlayPos.x, top: overlayPos.y } : { right: 16, bottom: 64 }
-            }
-          >
-            <div className="w-full h-[calc(100%-40px)]">{overlay}</div>
-          </div>
-        </div>
-      ) : null}
+          {showOverlay && (
+            <div
+              className="absolute flex flex-col rounded-xl border border-gray-200 bg-white/95 shadow-lg overflow-hidden"
+              style={{ left, top, width: graphWidth, height: graphHeight }}
+            >
+              <div
+                className="touch-none select-none cursor-move p-2 border-b text-xs text-center text-gray-600"
+                onPointerDown={event => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  dragOffset.current = { x: event.clientX - left, y: event.clientY - top };
+                }}
+                onPointerMove={event => {
+                  if (
+                    dragOffset.current &&
+                    event.currentTarget.hasPointerCapture(event.pointerId)
+                  ) {
+                    setOverlayPos({
+                      x: event.clientX - dragOffset.current.x,
+                      y: event.clientY - dragOffset.current.y,
+                    });
+                  }
+                }}
+                onLostPointerCapture={() => {
+                  dragOffset.current = null;
+                }}
+              >
+                拖动图表
+              </div>
+              <div className="w-full min-h-0 flex-1">{overlay}</div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };

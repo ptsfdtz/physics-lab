@@ -36,11 +36,11 @@ export default function Home() {
   ];
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="p-5 sm:p-8 w-full max-w-6xl mx-auto">
       <div className="mb-12">
         <h1 className="text-4xl font-bold text-gray-900 mb-4">物理可视化平台</h1>
         <p className="text-xl text-gray-600 max-w-2xl">
-          面向高中物理教育的高性能交互式实验室。从侧边栏选择一个模块开始。
+          从五个学科中选择一项，或打开实验目录，调整参数并观察物理量的变化。
         </p>
       </div>
 

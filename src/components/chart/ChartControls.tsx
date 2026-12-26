@@ -1,4 +1,4 @@
-import { Select } from '@/components';
+import { Select } from '@/components/ui/Select';
 
 export interface OptionItem<T extends string> {
   value: T;

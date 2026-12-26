@@ -45,11 +45,10 @@ const ForceVectorShape = ({
 };
 
 export const ForceTypesRenderer: React.FC<Props> = ({ model }) => {
-  const SCALE = 10;
+  const SCALE = Math.min(7, 110 / Math.max(1, model.mass * 10, model.appliedForce));
   const CANVAS_WIDTH = 800;
-  const CANVAS_HEIGHT = 500;
-  const CENTER_X = CANVAS_WIDTH / 3;
-  const CENTER_Y = CANVAS_HEIGHT * 1.6;
+  const CENTER_X = 90;
+  const CENTER_Y = 530;
   const CARD_WIDTH = 240;
   const CARD_PADDING = 20;
   const [cardPos, setCardPos] = React.useState({
@@ -62,8 +61,8 @@ export const ForceTypesRenderer: React.FC<Props> = ({ model }) => {
   const forces = calculateForces(model);
   const angleRad = (model.angle * Math.PI) / 180;
 
-  const inclineWidth = 800;
-  const inclineHeight = inclineWidth * Math.tan(angleRad);
+  const inclineWidth = 550 * Math.cos(angleRad);
+  const inclineHeight = 550 * Math.sin(angleRad);
 
   const blockWidth = 50;
   const blockHeight = 30;

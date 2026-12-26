@@ -3,6 +3,7 @@ import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 
 import { VectorArrow } from '@/components';
+import { trajectoryScale } from '@/physics/playback';
 
 import type { VectorDecompositionModel } from './model';
 
@@ -19,7 +20,6 @@ export const VectorDecompositionRenderer: React.FC<RendererProps> = ({
   decomposePlaying,
   onDecomposeDone,
 }) => {
-  const SCALE = 12; // px per meter
   const TOP_PADDING = 20;
   const BOTTOM_PADDING = 60;
   const [centerX, setCenterX] = useState<number>(220);
@@ -30,7 +30,7 @@ export const VectorDecompositionRenderer: React.FC<RendererProps> = ({
     const setStage = () => {
       const stage = groupRef.current?.getStage?.();
       if (stage) {
-        setCenterX(Math.max(160, stage.width() / 3));
+        setCenterX(stage.width() / 2);
         setStageHeight(stage.height());
       }
     };
@@ -96,6 +96,7 @@ export const VectorDecompositionRenderer: React.FC<RendererProps> = ({
   const y = Math.max(0, model.y0 + vy0 * model.t - 0.5 * model.g * model.t * model.t);
 
   const groundY = stageHeight - BOTTOM_PADDING;
+  const SCALE = trajectoryScale(model, centerX, groundY);
   const pixelX = centerX + x * SCALE;
   const pixelY = groundY - y * SCALE;
 
@@ -125,7 +126,12 @@ export const VectorDecompositionRenderer: React.FC<RendererProps> = ({
     const py = e.target.y();
     const newX = (px - centerX) / SCALE;
     const newY = Math.max(0, (groundY - py) / SCALE);
-    onModelChange({ ...model, x0: newX, y0: newY });
+    onModelChange({
+      ...model,
+      t: 0,
+      x0: Math.min(50, Math.max(-50, newX)),
+      y0: Math.min(200, newY),
+    });
   };
 
   return (

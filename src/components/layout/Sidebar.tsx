@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
 import pkg from '@/../package.json';
 import { physicsMenu } from '@/menu/physicsMenu';
@@ -32,6 +32,7 @@ const SidebarItem: React.FC<{ item: MenuItem; depth?: number }> = ({ item, depth
     <div className="mb-1">
       {hasChildren ? (
         <button
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(prev => !prev)}
           className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors ${
             showParentActive
@@ -63,9 +64,7 @@ const SidebarItem: React.FC<{ item: MenuItem; depth?: number }> = ({ item, depth
       )}
 
       {hasChildren && (
-        <div
-          className={`overflow-hidden transition-all duration-600 ease-in-out ${isOpen ? 'max-h-200 opacity-100' : 'max-h-0 opacity-0'}`}
-        >
+        <div hidden={!isOpen}>
           <div className="mt-1">
             {item.children!.map((child, index) => (
               <SidebarItem key={index} item={child} depth={depth + 1} />
@@ -79,8 +78,8 @@ const SidebarItem: React.FC<{ item: MenuItem; depth?: number }> = ({ item, depth
 
 export const Sidebar: React.FC = () => {
   return (
-    <aside className="w-64 h-screen bg-white border-r border-gray-200 flex flex-col shrink-0">
-      <a href="/" className="p-4 border-b border-gray-200 flex items-center gap-2">
+    <aside className="w-64 max-w-full h-full bg-white border-r border-gray-200 flex flex-col shrink-0">
+      <Link to="/" className="p-4 border-b border-gray-200 flex items-center gap-2">
         <div className="p-2 bg-blue-600 rounded-lg text-white">
           <svg
             className="icon"
@@ -102,7 +101,7 @@ export const Sidebar: React.FC = () => {
           <h1 className="font-bold text-gray-900 text-lg leading-tight">Physics Lab</h1>
           <p className="text-xs text-gray-500">Visualization Platform</p>
         </div>
-      </a>
+      </Link>
       <nav className="flex-1 overflow-y-auto p-3 custom-scrollbar">
         {physicsMenu.map((item, index) => (
           <SidebarItem key={index} item={item} />

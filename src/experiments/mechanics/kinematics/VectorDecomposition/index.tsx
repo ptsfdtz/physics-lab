@@ -2,51 +2,22 @@ import { useCallback, useMemo, useState } from 'react';
 import { BlockMath } from 'react-katex';
 
 import { ChartControls, ExperimentChart, ParameterController, PhysicsCanvas } from '@/components';
-import { useAnimationFrame } from '@/hooks/useAnimationFrame';
+import { useMotion } from '@/hooks/useMotion';
+import { projectileEnd } from '@/physics/playback';
 
 import { buildSpec, samplePoint } from './echart';
-import type { VectorDecompositionModel } from './model';
 import { defaultModel, modelConfigs } from './model';
 import { VectorDecompositionRenderer } from './renderer';
 
 export default function VectorDecompositionPage() {
-  const [model, setModel] = useState<VectorDecompositionModel>(defaultModel);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { model, setModel, isPlaying, chartData, handlePlayPause, handleReset } = useMotion(
+    defaultModel,
+    samplePoint,
+    { end: projectileEnd }
+  );
   const [chartXKey, setChartXKey] = useState<'t' | 'x' | 'y'>('t');
   const [chartYKey, setChartYKey] = useState<'x' | 'y' | 't'>('x');
-  const [chartData, setChartData] = useState<Array<{ t: number; x: number; y: number }>>([]);
   const [decomposePlaying, setDecomposePlaying] = useState(false);
-
-  // advance time
-  useAnimationFrame((deltaTime: number) => {
-    if (!isPlaying) return;
-    setModel(prev => ({ ...prev, t: prev.t + deltaTime }));
-  }, isPlaying);
-
-  // sampling synchronized with time update
-  useAnimationFrame((deltaTime: number) => {
-    if (!isPlaying) return;
-    setModel(prev => {
-      const nextT = prev.t + deltaTime;
-      const next = { ...prev, t: nextT };
-      setChartData(d => [...d, samplePoint(next)]);
-      return next;
-    });
-  }, isPlaying);
-
-  const handlePlayPause = useCallback(() => {
-    setIsPlaying(prev => {
-      const next = !prev;
-      if (next) setChartData(d => [...d, samplePoint(model)]);
-      return next;
-    });
-  }, [model]);
-
-  const handleReset = useCallback(() => {
-    setIsPlaying(false);
-    setModel(defaultModel);
-    setChartData([]);
-  }, []);
 
   const handleDecompose = useCallback(() => setDecomposePlaying(p => !p), []);
 
@@ -100,7 +71,10 @@ export default function VectorDecompositionPage() {
         onChange={setModel}
         configs={modelConfigs}
         onPlayPause={handlePlayPause}
-        onReset={handleReset}
+        onReset={() => {
+          setDecomposePlaying(false);
+          handleReset();
+        }}
         isPlaying={isPlaying}
         onDecompose={handleDecompose}
         formula={

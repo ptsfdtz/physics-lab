@@ -1,45 +1,99 @@
-import React from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { HashRouter, Link, Route, Routes } from 'react-router-dom';
 
-import { MainLayout } from '@/components';
+import MainLayout from '@/components/layout/MainLayout';
 import Home from '@/experiments/Home';
-import EquilibriumPage from '@/experiments/mechanics/forces/equilibrium';
-import ForceAnalysisPage from '@/experiments/mechanics/forces/ForceAnalysis';
-import ForceTypesPage from '@/experiments/mechanics/forces/ForceTypes';
-import FreeFallPage from '@/experiments/mechanics/kinematics/FreeFall';
-import ProjectilePage from '@/experiments/mechanics/kinematics/Projectile';
-import ReferenceFramePage from '@/experiments/mechanics/kinematics/ReferenceFrame';
-import UniformAccelerationPage from '@/experiments/mechanics/kinematics/UniformAcceleration';
-import UniformMotionPage from '@/experiments/mechanics/kinematics/UniformMotion';
-import VectorDecompositionPage from '@/experiments/mechanics/kinematics/VectorDecomposition';
+import { physicsMenu } from '@/menu/physicsMenu';
+import { experiments } from '@/physics/explorations';
+import type { MenuItem } from '@/types/types';
 
-const App: React.FC = () => {
+const Exploration = lazy(() => import('@/experiments/explorations'));
+const canvasPages = {
+  '/mechanics/kinematics/uniform-motion': lazy(
+    () => import('@/experiments/mechanics/kinematics/UniformMotion')
+  ),
+  '/mechanics/kinematics/vector-decomposition': lazy(
+    () => import('@/experiments/mechanics/kinematics/VectorDecomposition')
+  ),
+  '/mechanics/kinematics/reference-frame': lazy(
+    () => import('@/experiments/mechanics/kinematics/ReferenceFrame')
+  ),
+  '/mechanics/kinematics/uniform-acceleration': lazy(
+    () => import('@/experiments/mechanics/kinematics/UniformAcceleration')
+  ),
+  '/mechanics/kinematics/free-fall': lazy(
+    () => import('@/experiments/mechanics/kinematics/FreeFall')
+  ),
+  '/mechanics/kinematics/projectile': lazy(
+    () => import('@/experiments/mechanics/kinematics/Projectile')
+  ),
+  '/mechanics/forces/force-types': lazy(() => import('@/experiments/mechanics/forces/ForceTypes')),
+  '/mechanics/forces/force-analysis': lazy(
+    () => import('@/experiments/mechanics/forces/ForceAnalysis')
+  ),
+  '/mechanics/forces/equilibrium': lazy(() => import('@/experiments/mechanics/forces/equilibrium')),
+};
+
+function menuRoutes(items: MenuItem[], subject: string[] = []): React.ReactNode {
+  return items.map(({ label, path, children }) => {
+    if (children) return menuRoutes(children, [...subject, label]);
+    if (!path || !experiments[path]) return null;
+    return (
+      <Route
+        key={path}
+        path={path}
+        element={
+          <Exploration
+            key={path}
+            title={label}
+            subject={subject.join(' / ')}
+            experiment={experiments[path]}
+          />
+        }
+      />
+    );
+  });
+}
+
+export default function App() {
   return (
     <HashRouter>
       <MainLayout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/mechanics/kinematics/uniform-motion" element={<UniformMotionPage />} />
-          <Route
-            path="/mechanics/kinematics/vector-decomposition"
-            element={<VectorDecompositionPage />}
-          />
-          <Route path="/mechanics/kinematics/reference-frame" element={<ReferenceFramePage />} />
-          <Route
-            path="/mechanics/kinematics/uniform-acceleration"
-            element={<UniformAccelerationPage />}
-          />
-          <Route path="/mechanics/kinematics/free-fall" element={<FreeFallPage />} />
-          <Route path="/mechanics/kinematics/projectile" element={<ProjectilePage />} />
-          <Route path="/mechanics/forces/force-types" element={<ForceTypesPage />} />
-          <Route path="/mechanics/forces/force-analysis" element={<ForceAnalysisPage />} />
-          <Route path="/mechanics/forces/equilibrium" element={<EquilibriumPage />} />
-          {/* Fallback for undeveloped routes */}
-          <Route path="*" element={<div className="p-8 text-gray-500">Coming Soon...</div>} />
-        </Routes>
+        <Suspense
+          fallback={
+            <div role="status" className="p-8 text-slate-600">
+              正在加载实验…
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            {Object.entries(canvasPages).map(([path, Page]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <div className="canvas-experiment">
+                    <Page />
+                  </div>
+                }
+              />
+            ))}
+            {menuRoutes(physicsMenu)}
+            <Route
+              path="*"
+              element={
+                <div className="p-8">
+                  <h1 className="text-xl mb-2">找不到这个实验</h1>
+                  <Link className="text-blue-700 underline" to="/">
+                    返回实验目录
+                  </Link>
+                </div>
+              }
+            />
+          </Routes>
+        </Suspense>
       </MainLayout>
     </HashRouter>
   );
-};
-
-export default App;
+}

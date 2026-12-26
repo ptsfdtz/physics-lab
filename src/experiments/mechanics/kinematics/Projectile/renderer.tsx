@@ -3,6 +3,7 @@ import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 
 import { VectorArrow } from '@/components';
+import { trajectoryScale } from '@/physics/playback';
 
 import type { ProjectileModel } from './model';
 
@@ -12,7 +13,6 @@ interface RendererProps {
 }
 
 export const ProjectileRenderer: React.FC<RendererProps> = ({ model, onModelChange }) => {
-  const SCALE = 10; // 10 px = 1 m
   const TOP_PADDING = 20;
   const BOTTOM_PADDING = 60;
   const groupRef = useRef<Konva.Group | null>(null);
@@ -32,6 +32,7 @@ export const ProjectileRenderer: React.FC<RendererProps> = ({ model, onModelChan
   const velocityAngleDeg = (Math.atan2(vyCurrent, vxCurrent) * 180) / Math.PI;
 
   const groundY = stageHeight - BOTTOM_PADDING;
+  const SCALE = trajectoryScale(model, centerX, groundY);
   const pixelX = centerX + x * SCALE;
   const pixelY = groundY - y * SCALE;
 
@@ -53,14 +54,19 @@ export const ProjectileRenderer: React.FC<RendererProps> = ({ model, onModelChan
     const py = e.target.y();
     const newX = (px - centerX) / SCALE;
     const newY = Math.max(0, (groundY - py) / SCALE);
-    onModelChange({ ...model, x0: newX, y0: newY });
+    onModelChange({
+      ...model,
+      t: 0,
+      x0: Math.min(50, Math.max(-50, newX)),
+      y0: Math.min(200, newY),
+    });
   };
 
   useEffect(() => {
     const setStage = () => {
       const stage = groupRef.current?.getStage?.();
       if (stage) {
-        setCenterX(stage.width() / 2 - 100); // left-of-center start
+        setCenterX(stage.width() / 2);
         setStageHeight(stage.height());
       }
     };

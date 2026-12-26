@@ -1,54 +1,22 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BlockMath } from 'react-katex';
 
 import { ChartControls, ExperimentChart, ParameterController, PhysicsCanvas } from '@/components';
-import { useAnimationFrame } from '@/hooks/useAnimationFrame';
+import { useMotion } from '@/hooks/useMotion';
+import { projectileEnd } from '@/physics/playback';
 
 import { buildSpec, samplePoint } from './echart';
-import type { ProjectileModel } from './model';
 import { defaultModel, modelConfigs } from './model';
 import ProjectileRenderer from './renderer';
 
 export default function ProjectilePage() {
-  const [model, setModel] = useState<ProjectileModel>(defaultModel);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { model, setModel, isPlaying, chartData, handlePlayPause, handleReset } = useMotion(
+    defaultModel,
+    samplePoint,
+    { end: projectileEnd }
+  );
   const [chartXKey, setChartXKey] = useState<'t' | 'x' | 'y' | 'v'>('t');
   const [chartYKey, setChartYKey] = useState<'t' | 'x' | 'y' | 'v'>('x');
-  const [chartData, setChartData] = useState<Array<{ t: number; x: number; y: number; v: number }>>(
-    []
-  );
-
-  useAnimationFrame((deltaTime: number) => {
-    setModel(prev => ({ ...prev, t: prev.t + deltaTime }));
-  }, isPlaying);
-
-  useAnimationFrame((deltaTime: number) => {
-    if (!isPlaying) return;
-    setModel(prev => {
-      const newT = prev.t + deltaTime;
-      const newModel = { ...prev, t: newT };
-      const p = samplePoint(newModel);
-      setChartData(prevData => [...prevData, p]);
-      return newModel;
-    });
-  }, isPlaying);
-
-  const handlePlayPause = useCallback(() => {
-    setIsPlaying(prev => {
-      const next = !prev;
-      if (next) {
-        const p = samplePoint(model);
-        setChartData(prevData => [...prevData, p]);
-      }
-      return next;
-    });
-  }, [model]);
-
-  const handleReset = useCallback(() => {
-    setIsPlaying(false);
-    setModel(defaultModel);
-    setChartData([]);
-  }, []);
 
   return (
     <div className="flex h-full w-full">
